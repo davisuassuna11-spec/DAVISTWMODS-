@@ -1,3 +1,4 @@
+
 name: Gerar APK DAVISTWMODS
 
 on:
@@ -23,9 +24,14 @@ jobs:
 
       - name: Configurar Android
         uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: '14742923'
+          accept-android-sdk-licenses: true
 
       - name: Instalar SDK
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+        run: |
+          sdkmanager "platforms;android-36"
+          sdkmanager "build-tools;36.0.0"
 
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -44,3 +50,4 @@ jobs:
         with:
           name: DAVISTWMODS-APK
           path: DAVISTWMODS-Android/app/build/outputs/apk/debug/*.apk
+          
