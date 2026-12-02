@@ -8,6 +8,9 @@ on:
       - '*.zip'
       - '.github/workflows/main.yml'
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -25,28 +28,76 @@ jobs:
       - name: Configurar Android
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools'
+          packages: |
+            platform-tools
+            platforms;android-36
+            build-tools;36.0.0
           accept-android-sdk-licenses: true
-
-      - name: Instalar SDK
-        run: |
-          sdkmanager "platforms;android-36"
-          sdkmanager "build-tools;36.0.0"
 
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
 
+      - name: Configurar repositórios alternativos
+        run: |
+          mkdir -p ~/.gradle
+          cat > ~/.gradle/init.gradle <<'EOF'
+          settingsEvaluated { settings ->
+              settings.pluginManagement.repositories {
+                  maven {
+                      url 'https://maven.aliyun.com/repository/gradle-plugin'
+                  }
+                  maven {
+                      url 'https://maven.aliyun.com/repository/google'
+                  }
+                  maven {
+                      url 'https://maven.aliyun.com/repository/central'
+                  }
+                  gradlePluginPortal()
+                  google()
+                  mavenCentral()
+              }
+          }
+
+          allprojects {
+              buildscript {
+                  repositories {
+                      maven {
+                          url 'https://maven.aliyun.com/repository/google'
+                      }
+                      maven {
+                          url 'https://maven.aliyun.com/repository/central'
+                      }
+                      google()
+                      mavenCentral()
+                  }
+              }
+
+              repositories {
+                  maven {
+                      url 'https://maven.aliyun.com/repository/google'
+                  }
+                  maven {
+                      url 'https://maven.aliyun.com/repository/central'
+                  }
+                  google()
+                  mavenCentral()
+              }
+          }
+          EOF
+
       - name: Extrair projeto
-        run: unzip -q DAVISTWMODS-PAINEL-Android16-projeto.zip -d .
+        run: |
+          unzip -q DAVISTWMODS-PAINEL-Android16-projeto.zip -d .
 
       - name: Compilar APK
         working-directory: DAVISTWMODS-Android
-        run: gradle assembleDebug
+        run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
           name: DAVISTWMODS-APK
           path: DAVISTWMODS-Android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
